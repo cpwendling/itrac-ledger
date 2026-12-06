@@ -1,0 +1,34 @@
+name: ITRAC daily witness
+
+on:
+  schedule:
+    # 22:15 UTC weekdays = 5:15 PM EST / 6:15 PM EDT, after the 4:45 PM ET publish.
+    - cron: "15 22 * * 1-5"
+    # Backup run in case the first is delayed or itrac.com was late.
+    - cron: "45 23 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install opentimestamps-client
+      - run: python snapshot.py
+      - name: Commit and push
+        run: |
+          git config user.name  "itrac-witness"
+          git config user.email "itrac-witness@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "ITRAC snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
