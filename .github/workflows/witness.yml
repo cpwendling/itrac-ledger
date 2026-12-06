@@ -2,11 +2,19 @@ name: ITRAC daily witness
 
 on:
   schedule:
-    # 22:15 UTC weekdays = 5:15 PM EST / 6:15 PM EDT, after the 4:45 PM ET publish.
-    - cron: "15 22 * * 1-5"
-    # Backup run in case the first is delayed or itrac.com was late.
-    - cron: "45 23 * * 1-5"
+    # The forecast is published at 5:45 PM ET; Globex opens at 6:00 PM ET.
+    # GitHub schedules are in UTC with no daylight saving, so cover both offsets:
+    # 21:46-21:58 UTC = 5:46-5:58 PM EDT (summer); 22:46-22:58 UTC = 5:46-5:58 PM EST (winter).
+    # Repeated attempts guard against GitHub's scheduling delays; a run that finds
+    # no change in outdxlt.csv records nothing, so the extra runs are harmless.
+    - cron: "46-58/2 21,22 * * 1-5"
+    # Late backup in case every attempt above was delayed or itrac.com was late.
+    - cron: "15 23 * * 1-5"
   workflow_dispatch:
+
+concurrency:
+  group: witness
+  cancel-in-progress: false
 
 permissions:
   contents: write
